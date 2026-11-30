@@ -4,6 +4,8 @@ import Foundation
 
 public struct ShiftSceneIntent: LiveActivityIntent {
     public static var title: LocalizedStringResource = "切换作息场景"
+    public static var openAppWhenRun: Bool = false
+    public static var isDiscoverable: Bool = false
 
     @Parameter(title: "Delta")
     public var delta: Int
@@ -34,16 +36,20 @@ public struct ShiftSceneIntent: LiveActivityIntent {
 }
 
 public struct SyncLiveTimeIntent: LiveActivityIntent {
-    public static var title: LocalizedStringResource = "同步真实时间"
+    public static var title: LocalizedStringResource = "同步像素灵动岛状态"
+    public static var description = IntentDescription("根据当前时间自动切换像素灵动岛的场景与穿搭")
+    public static var openAppWhenRun: Bool = false
+    public static var isDiscoverable: Bool = true
 
     public init() {}
 
     public func perform() async throws -> some IntentResult {
-        let nowX = DaySchedule.logicX(for: Date())
+        let now = Date()
+        let nowX = DaySchedule.logicX(for: now)
         let nextState = DayIslandAttributes.ContentState(
             logicX: nowX,
             isLiveMode: true,
-            updatedAt: Date()
+            updatedAt: now
         )
         for activity in Activity<DayIslandAttributes>.activities {
             await activity.update(ActivityContent(state: nextState, staleDate: nil))

@@ -40,12 +40,12 @@ struct DayIslandLiveActivity: Widget {
             let state = context.state
             let mins = DaySchedule.minutes(at: state.logicX)
             let status = compactStatusInfo(logicX: state.logicX, mins: mins)
+            let animId = "\(Int(state.logicX.rounded()))_\(Int(state.updatedAt.timeIntervalSince1970))"
 
             return DynamicIsland {
-                // 展开态：不展示时间，只展示居中的像素动画全景胶囊 + 底部快捷切幕按钮
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 8) {
-                        if let cg = renderer.makeExpandedIslandCGImage(logicX: state.logicX, timeSec: Date().timeIntervalSinceReferenceDate) {
+                        if let cg = renderer.makeExpandedIslandCGImage(logicX: state.logicX, timeSec: state.updatedAt.timeIntervalSinceReferenceDate) {
                             Image(decorative: cg, scale: 1.0)
                                 .interpolation(.none)
                                 .resizable()
@@ -56,8 +56,14 @@ struct DayIslandLiveActivity: Widget {
                                     Capsule()
                                         .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.9)
                                 )
-                                .id(Int(state.logicX.rounded()))
-                                .transition(.opacity.combined(with: .scale(scale: 0.97)))
+                                .id(animId)
+                                .transition(
+                                    .asymmetric(
+                                        insertion: .opacity.combined(with: .scale(scale: 0.94)),
+                                        removal: .opacity
+                                    )
+                                )
+                                .animation(.spring(duration: 1.4, bounce: 0.25), value: animId)
                         }
 
                         HStack(spacing: 8) {
@@ -96,22 +102,26 @@ struct DayIslandLiveActivity: Widget {
                     .padding(.top, 2)
                 }
             } compactLeading: {
-                if let cg = renderer.makeCompactAvatarCGImage(logicX: state.logicX, timeSec: Date().timeIntervalSinceReferenceDate) {
+                if let cg = renderer.makeCompactAvatarCGImage(logicX: state.logicX, timeSec: state.updatedAt.timeIntervalSinceReferenceDate) {
                     Image(decorative: cg, scale: 1.0)
                         .interpolation(.none)
                         .resizable()
                         .frame(width: 22, height: 22)
                         .clipShape(Circle())
+                        .id(animId)
+                        .transition(.scale(scale: 0.75).combined(with: .opacity))
+                        .animation(.spring(duration: 1.0, bounce: 0.3), value: animId)
                 }
             } compactTrailing: {
-                // 未展开态：不显示时间，只显示简短 3 字状态
                 Text(status.text)
                     .font(.system(size: 11.5, weight: .bold))
                     .foregroundStyle(status.color)
                     .lineLimit(1)
                     .fixedSize()
+                    .contentTransition(.interpolate)
+                    .animation(.easeInOut(duration: 0.9), value: status.text)
             } minimal: {
-                if let cg = renderer.makeCompactAvatarCGImage(logicX: state.logicX, timeSec: Date().timeIntervalSinceReferenceDate) {
+                if let cg = renderer.makeCompactAvatarCGImage(logicX: state.logicX, timeSec: state.updatedAt.timeIntervalSinceReferenceDate) {
                     Image(decorative: cg, scale: 1.0)
                         .interpolation(.none)
                         .resizable()
@@ -142,7 +152,7 @@ private struct LockScreenBannerView: View {
                     .foregroundStyle(status.color)
             }
 
-            if let cg = renderer.makeExpandedIslandCGImage(logicX: state.logicX, timeSec: Date().timeIntervalSinceReferenceDate) {
+            if let cg = renderer.makeExpandedIslandCGImage(logicX: state.logicX, timeSec: state.updatedAt.timeIntervalSinceReferenceDate) {
                 Image(decorative: cg, scale: 1.0)
                     .interpolation(.none)
                     .resizable()

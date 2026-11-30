@@ -1,4 +1,4 @@
-import CoreGraphics
+﻿import CoreGraphics
 import Foundation
 
 public final class PixelSceneRenderer {
@@ -125,7 +125,7 @@ public final class PixelSceneRenderer {
         }
     }
 
-    private func toGray(_ c: RGB, scale: Double = 1.0) -> RGB {
+    private func toGray(_ c: RGB, _ scale: Double = 1.0) -> RGB {
         let l = UInt8(min(255.0, (Double(c.r) * 0.3 + Double(c.g) * 0.59 + Double(c.b) * 0.11) * scale))
         return RGB(r: l, g: l, b: UInt8(min(255, Int(l) + 4)))
     }

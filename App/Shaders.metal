@@ -1,4 +1,4 @@
-#include <metal_stdlib>
+﻿#include <metal_stdlib>
 using namespace metal;
 
 struct VertexOut {
@@ -75,7 +75,7 @@ fragment float4 worldFragment(
         col = mix(col, ot, 0.78);
     }
 
-    int2 px = int2(fmod(floor(in.position.xy), 4.0));
+    int2 px = int2(floor(in.position.xy)) & 3;
     float bay = bayer[px.y * 4 + px.x] - 0.5;
 
     if (u.isInWorld < 0.5) {

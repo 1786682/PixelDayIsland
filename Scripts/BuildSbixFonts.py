@@ -16,6 +16,7 @@ FEA = """
 @O_TENS = [one three five];
 
 feature rlig {
+  lookup LAST_DIGIT {
   ignore sub @D' @D;
   ignore sub @D' colon;
   sub @E_TENS zero'  by frame0;
@@ -38,6 +39,7 @@ feature rlig {
   sub @O_TENS one'   by frame3;
   sub @O_TENS five'  by frame3;
   sub @O_TENS nine'  by frame3;
+  } LAST_DIGIT;
 } rlig;
 """
 

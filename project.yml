@@ -19,6 +19,17 @@ targets:
       - path: Shared
     info:
       path: App/Info.plist
+      properties:
+        CFBundleDisplayName: PixelDayIsland
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSSupportsLiveActivities: true
+        NSSupportsLiveActivitiesFrequentUpdates: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.pixelisland.dayapp
@@ -36,6 +47,12 @@ targets:
       - path: Shared
     info:
       path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: PixelDayIslandWidget
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.pixelisland.dayapp.widget

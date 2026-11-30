@@ -657,23 +657,22 @@ public final class PixelSceneRenderer {
         }
     }
 
-    // 320x64 全景展开切片：完整呈现人物全身、家具与地面，并减弱边缘玻璃光晕
+    // 352x100 1:1 正圆全宽展开切片：铺满整个展开胶囊，零变形零黑边
     public func makeExpandedIslandCGImage(logicX: Double, timeSec: Double) -> CGImage? {
         render(logicX: logicX, timeSec: timeSec, isMoving: false, walkPhase: 0)
-        let outW = 320
-        let outH = 64
+        let outW = Self.PW // 352
+        let outH = Self.PH // 100
         var rgba = [UInt8](repeating: 0, count: outW * outH * 4)
 
         let centerPxX = logicX * 2.0
-        let centerPxY = 53.0
-        let lensRadiusPx = 30.0
+        let centerPxY = 50.0
+        let lensRadiusPx = 46.5
 
         for py in 0..<outH {
-            // 完整映射 y = 4..96 (不裁剪脚底和头顶)
-            let worldY = 4.0 + (Double(py) / Double(outH)) * 92.0
+            let worldY = Double(py)
             for px in 0..<outW {
                 let relX = Double(px) - Double(outW) * 0.5
-                let worldX = centerPxX + relX * 0.95
+                let worldX = centerPxX + relX
                 let dy = worldY - centerPxY
                 let dx = worldX - centerPxX
                 let dist = hypot(dx, dy)
@@ -681,7 +680,7 @@ public final class PixelSceneRenderer {
 
                 let dstIdx = (py * outW + px) * 4
                 if r <= 1.0 {
-                    let mag = 1.15
+                    let mag = 1.16
                     let sx = centerPxX + dx / mag
                     let sy = centerPxY + dy / mag
                     var ix = Int(sx.rounded()) % Self.PW
@@ -692,10 +691,9 @@ public final class PixelSceneRenderer {
                     var cr = Double(inAlbedo[srcIdx]) + Double(inEmit[srcIdx]) * 0.85
                     var cg = Double(inAlbedo[srcIdx + 1]) + Double(inEmit[srcIdx + 1]) * 0.85
                     var cb = Double(inAlbedo[srcIdx + 2]) + Double(inEmit[srcIdx + 2]) * 0.85
-                    // 极克制的薄晶玻璃边缘，不糊也不刺眼
-                    if r > 0.84 {
-                        let rim = pow((r - 0.84) / 0.16, 2.2)
-                        cr += rim * 36; cg += rim * 46; cb += rim * 76
+                    if r > 0.88 {
+                        let rim = pow((r - 0.88) / 0.12, 2.2)
+                        cr += rim * 34; cg += rim * 44; cb += rim * 72
                     }
                     rgba[dstIdx]     = UInt8(min(255, max(0, Int(cr))))
                     rgba[dstIdx + 1] = UInt8(min(255, max(0, Int(cg))))

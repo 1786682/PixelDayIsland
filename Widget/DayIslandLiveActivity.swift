@@ -22,88 +22,61 @@ struct DayIslandLiveActivity: Widget {
             let state = context.state
             let mins = DaySchedule.minutes(at: state.logicX)
             let timeStr = DaySchedule.formatMinutes(mins)
-            let act = DaySchedule.actIndex(at: state.logicX)
-            let outfit = DaySchedule.outfitName(for: act)
-            let sceneTitle = DaySchedule.sceneTitle(at: state.logicX, mins: mins)
-
             let startOfDay = Calendar.current.startOfDay(for: state.updatedAt)
-            let dayStart = startOfDay.addingTimeInterval(7 * 3600)
-            let dayEnd = startOfDay.addingTimeInterval(23.5 * 3600)
 
             return DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) {
-                    Text(outfit)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color(red: 0.68, green: 0.82, blue: 1.0))
-                        .lineLimit(1)
-                }
-
-                DynamicIslandExpandedRegion(.trailing) {
-                    if state.isLiveMode {
-                        Text(startOfDay, style: .timer)
-                            .monospacedDigit()
-                            .font(.system(size: 11.5, weight: .bold))
-                            .foregroundStyle(.green)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                    } else {
-                        Text(timeStr)
-                            .font(.system(size: 12, weight: .bold, design: .monospaced))
-                            .foregroundStyle(.white)
-                    }
-                }
-
+                // 展开态：只展示全宽像素全景胶囊 + 球底时间胶囊 + 底部快捷切幕按钮
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(spacing: 6) {
-                        HStack {
-                            Text(sceneTitle)
-                                .font(.system(size: 12.5, weight: .bold))
-                                .foregroundStyle(.white)
-                                .lineLimit(1)
-                            Spacer()
-                            Text(state.isLiveMode ? "实时运行中" : "手动预览 · \(timeStr)")
-                                .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
-                                .foregroundStyle(state.isLiveMode ? .green : Color.orange)
-                        }
-
+                    VStack(spacing: 8) {
                         if let cg = renderer.makeExpandedIslandCGImage(logicX: state.logicX, timeSec: Date().timeIntervalSinceReferenceDate) {
-                            Image(decorative: cg, scale: 1.0)
-                                .interpolation(.none)
-                                .resizable()
-                                .aspectRatio(320.0 / 64.0, contentMode: .fit)
-                                .frame(maxWidth: .infinity)
-                                .clipShape(Capsule())
-                                .overlay(
-                                    Capsule()
-                                        .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8)
-                                )
-                        }
+                            ZStack(alignment: .bottom) {
+                                Image(decorative: cg, scale: 1.0)
+                                    .interpolation(.none)
+                                    .resizable()
+                                    .aspectRatio(352.0 / 100.0, contentMode: .fit)
+                                    .frame(maxWidth: .infinity)
+                                    .clipShape(Capsule())
+                                    .overlay(
+                                        Capsule()
+                                            .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
+                                    )
 
-                        if state.isLiveMode {
-                            ProgressView(timerInterval: dayStart...dayEnd, countsDown: false) {
-                                EmptyView()
-                            } currentValueLabel: {
-                                EmptyView()
+                                Group {
+                                    if state.isLiveMode {
+                                        Text(startOfDay, style: .timer)
+                                            .monospacedDigit()
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.8)
+                                    } else {
+                                        Text(timeStr)
+                                            .monospacedDigit()
+                                    }
+                                }
+                                .font(.system(size: 10.5, weight: .bold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 2)
+                                .background(Color.black.opacity(0.78), in: Capsule())
+                                .overlay(Capsule().strokeBorder(Color.white.opacity(0.25), lineWidth: 0.6))
+                                .padding(.bottom, 4)
                             }
-                            .tint(Color(red: 0.4, green: 0.85, blue: 1.0))
-                            .scaleEffect(y: 0.55)
                         }
 
                         HStack(spacing: 8) {
                             Button(intent: ShiftSceneIntent(delta: -1)) {
                                 Label("上一幕", systemImage: "chevron.left")
-                                    .font(.system(size: 12, weight: .semibold))
+                                    .font(.system(size: 11.5, weight: .semibold))
                                     .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 6)
+                                    .padding(.vertical, 5)
                                     .background(Color.white.opacity(0.12), in: Capsule())
                             }
                             .buttonStyle(.plain)
 
                             Button(intent: SyncLiveTimeIntent()) {
                                 Label("同步时间", systemImage: "clock.arrow.circlepath")
-                                    .font(.system(size: 12, weight: .semibold))
+                                    .font(.system(size: 11.5, weight: .semibold))
                                     .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 6)
+                                    .padding(.vertical, 5)
                                     .background(Color.blue.opacity(0.28), in: Capsule())
                             }
                             .buttonStyle(.plain)
@@ -113,9 +86,9 @@ struct DayIslandLiveActivity: Widget {
                                     Text("下一幕")
                                     Image(systemName: "chevron.right")
                                 }
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.system(size: 11.5, weight: .semibold))
                                 .frame(maxWidth: .infinity)
-                                .padding(.vertical, 6)
+                                .padding(.vertical, 5)
                                 .background(Color.white.opacity(0.12), in: Capsule())
                             }
                             .buttonStyle(.plain)
@@ -136,14 +109,17 @@ struct DayIslandLiveActivity: Widget {
                 if state.isLiveMode {
                     Text(startOfDay, style: .timer)
                         .monospacedDigit()
-                        .font(.system(size: 11.5, weight: .bold))
+                        .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(Color(red: 0.72, green: 0.85, blue: 1.0))
+                        .multilineTextAlignment(.trailing)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .minimumScaleFactor(0.75)
+                        .frame(width: 50, alignment: .trailing)
                 } else {
                     Text(timeStr)
-                        .font(.system(size: 12.5, weight: .bold, design: .monospaced))
+                        .font(.system(size: 12, weight: .bold, design: .monospaced))
                         .foregroundStyle(Color(red: 0.72, green: 0.85, blue: 1.0))
+                        .frame(width: 40, alignment: .trailing)
                 }
             } minimal: {
                 if let cg = renderer.makeCompactAvatarCGImage(logicX: state.logicX, timeSec: Date().timeIntervalSinceReferenceDate) {
@@ -165,45 +141,32 @@ private struct LockScreenBannerView: View {
     var body: some View {
         let mins = DaySchedule.minutes(at: state.logicX)
         let timeStr = DaySchedule.formatMinutes(mins)
-        let title = DaySchedule.sceneTitle(at: state.logicX, mins: mins)
         let startOfDay = Calendar.current.startOfDay(for: state.updatedAt)
-        let dayStart = startOfDay.addingTimeInterval(7 * 3600)
-        let dayEnd = startOfDay.addingTimeInterval(23.5 * 3600)
 
         VStack(spacing: 8) {
-            HStack {
-                Text(title)
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(.white)
-                Spacer()
-                if state.isLiveMode {
-                    Text(startOfDay, style: .timer)
-                        .monospacedDigit()
-                        .font(.system(size: 14.5, weight: .heavy))
-                        .foregroundStyle(Color(red: 0.7, green: 0.85, blue: 1.0))
-                } else {
-                    Text(timeStr)
-                        .font(.system(size: 15, weight: .heavy, design: .monospaced))
-                        .foregroundStyle(Color(red: 0.7, green: 0.85, blue: 1.0))
-                }
-            }
-
             if let cg = renderer.makeExpandedIslandCGImage(logicX: state.logicX, timeSec: Date().timeIntervalSinceReferenceDate) {
-                Image(decorative: cg, scale: 1.0)
-                    .interpolation(.none)
-                    .resizable()
-                    .aspectRatio(320.0 / 64.0, contentMode: .fit)
-                    .frame(maxWidth: .infinity)
-                    .clipShape(Capsule())
-            }
+                ZStack(alignment: .bottom) {
+                    Image(decorative: cg, scale: 1.0)
+                        .interpolation(.none)
+                        .resizable()
+                        .aspectRatio(352.0 / 100.0, contentMode: .fit)
+                        .frame(maxWidth: .infinity)
+                        .clipShape(Capsule())
 
-            if state.isLiveMode {
-                ProgressView(timerInterval: dayStart...dayEnd, countsDown: false) {
-                    EmptyView()
-                } currentValueLabel: {
-                    EmptyView()
+                    Group {
+                        if state.isLiveMode {
+                            Text(startOfDay, style: .timer).monospacedDigit()
+                        } else {
+                            Text(timeStr).monospacedDigit()
+                        }
+                    }
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2)
+                    .background(Color.black.opacity(0.78), in: Capsule())
+                    .padding(.bottom, 4)
                 }
-                .tint(Color.cyan)
             }
 
             HStack(spacing: 8) {

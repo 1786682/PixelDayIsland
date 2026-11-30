@@ -1,0 +1,189 @@
+import ActivityKit
+import AppIntents
+import SwiftUI
+import WidgetKit
+
+@main
+struct PixelDayIslandWidgetBundle: WidgetBundle {
+    var body: some Widget {
+        DayIslandLiveActivity()
+    }
+}
+
+struct DayIslandLiveActivity: Widget {
+    private let renderer = PixelSceneRenderer()
+
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: DayIslandAttributes.self) { context in
+            LockScreenBannerView(state: context.state, renderer: renderer)
+                .activityBackgroundTint(Color(red: 0.05, green: 0.07, blue: 0.12))
+                .activitySystemActionForegroundColor(.white)
+        } dynamicIsland: { context in
+            let state = context.state
+            let mins = DaySchedule.minutes(at: state.logicX)
+            let timeStr = DaySchedule.formatMinutes(mins)
+            let act = DaySchedule.actIndex(at: state.logicX)
+            let outfit = DaySchedule.outfitName(for: act)
+            let sceneTitle = DaySchedule.sceneTitle(at: state.logicX, mins: mins)
+
+            return DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(sceneTitle)
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                        Text("穿搭: \(outfit) · X=\(Int(state.logicX))")
+                            .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                            .foregroundStyle(Color(red: 0.62, green: 0.76, blue: 1.0))
+                    }
+                }
+
+                DynamicIslandExpandedRegion(.trailing) {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(timeStr)
+                            .font(.system(size: 16, weight: .heavy, design: .monospaced))
+                            .foregroundStyle(.white)
+                        Text(state.isLiveMode ? "自动随时间" : "手动预览")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(state.isLiveMode ? .green : .orange)
+                    }
+                }
+
+                DynamicIslandExpandedRegion(.center) {
+                    if let cg = renderer.makeExpandedIslandCGImage(logicX: state.logicX, timeSec: 1.0) {
+                        Image(decorative: cg, scale: 1.0)
+                            .interpolation(.none)
+                            .resizable()
+                            .aspectRatio(contentMode: .fill)
+                            .frame(height: 58)
+                            .clipShape(Capsule())
+                            .overlay(
+                                Capsule()
+                                    .strokeBorder(Color.white.opacity(0.22), lineWidth: 1)
+                            )
+                    }
+                }
+
+                DynamicIslandExpandedRegion(.bottom) {
+                    HStack(spacing: 8) {
+                        Button(intent: ShiftSceneIntent(delta: -1)) {
+                            Label("上一幕", systemImage: "chevron.left")
+                                .font(.system(size: 12, weight: .semibold))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 6)
+                                .background(Color.white.opacity(0.12), in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+
+                        Button(intent: SyncLiveTimeIntent()) {
+                            Label("同步时间", systemImage: "clock.arrow.circlepath")
+                                .font(.system(size: 12, weight: .semibold))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 6)
+                                .background(Color.blue.opacity(0.28), in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+
+                        Button(intent: ShiftSceneIntent(delta: 1)) {
+                            HStack(spacing: 3) {
+                                Text("下一幕")
+                                Image(systemName: "chevron.right")
+                            }
+                            .font(.system(size: 12, weight: .semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                            .background(Color.white.opacity(0.12), in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.top, 2)
+                }
+            } compactLeading: {
+                if let cg = renderer.makeCompactAvatarCGImage(logicX: state.logicX, timeSec: 1.0) {
+                    Image(decorative: cg, scale: 1.0)
+                        .interpolation(.none)
+                        .resizable()
+                        .frame(width: 22, height: 22)
+                        .clipShape(Circle())
+                }
+            } compactTrailing: {
+                Text(timeStr)
+                    .font(.system(size: 12.5, weight: .bold, design: .monospaced))
+                    .foregroundStyle(Color(red: 0.72, green: 0.85, blue: 1.0))
+            } minimal: {
+                if let cg = renderer.makeCompactAvatarCGImage(logicX: state.logicX, timeSec: 1.0) {
+                    Image(decorative: cg, scale: 1.0)
+                        .interpolation(.none)
+                        .resizable()
+                        .frame(width: 22, height: 22)
+                        .clipShape(Circle())
+                }
+            }
+        }
+    }
+}
+
+private struct LockScreenBannerView: View {
+    let state: DayIslandAttributes.ContentState
+    let renderer: PixelSceneRenderer
+
+    var body: some View {
+        let mins = DaySchedule.minutes(at: state.logicX)
+        let timeStr = DaySchedule.formatMinutes(mins)
+        let title = DaySchedule.sceneTitle(at: state.logicX, mins: mins)
+
+        VStack(spacing: 8) {
+            HStack {
+                Text(title)
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(.white)
+                Spacer()
+                Text(timeStr)
+                    .font(.system(size: 15, weight: .heavy, design: .monospaced))
+                    .foregroundStyle(Color(red: 0.7, green: 0.85, blue: 1.0))
+            }
+
+            if let cg = renderer.makeExpandedIslandCGImage(logicX: state.logicX, timeSec: 1.0) {
+                Image(decorative: cg, scale: 1.0)
+                    .interpolation(.none)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .frame(height: 60)
+                    .clipShape(Capsule())
+            }
+
+            HStack(spacing: 8) {
+                Button(intent: ShiftSceneIntent(delta: -1)) {
+                    Text("◀ 上一幕")
+                        .font(.system(size: 12, weight: .semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 5)
+                        .background(Color.white.opacity(0.12), in: Capsule())
+                }
+                .buttonStyle(.plain)
+
+                Button(intent: SyncLiveTimeIntent()) {
+                    Text("🕒 同步时间")
+                        .font(.system(size: 12, weight: .semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 5)
+                        .background(Color.blue.opacity(0.28), in: Capsule())
+                }
+                .buttonStyle(.plain)
+
+                Button(intent: ShiftSceneIntent(delta: 1)) {
+                    Text("下一幕 ▶")
+                        .font(.system(size: 12, weight: .semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 5)
+                        .background(Color.white.opacity(0.12), in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+            .foregroundStyle(.white)
+        }
+        .padding(14)
+    }
+}

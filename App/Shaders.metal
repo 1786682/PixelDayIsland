@@ -1,4 +1,4 @@
-﻿#include <metal_stdlib>
+#include <metal_stdlib>
 using namespace metal;
 
 struct VertexOut {
@@ -157,7 +157,7 @@ fragment float4 compositeFragment(
         inCol = float3(cr, cg, cb);
 
         float3 glassTint = mix(float3(0.42, 0.58, 1.0), float3(0.70, 0.42, 1.0), 0.5 + 0.5 * dir.x);
-        inCol = mix(inCol, inCol * 0.76 + glassTint * 0.40, edgeEase * 0.40);
+        inCol = mix(inCol, inCol * 0.90 + glassTint * 0.22, edgeEase * 0.18);
     }
 
     if (u.dreamMix > 0.01) {
@@ -166,14 +166,14 @@ fragment float4 compositeFragment(
 
     float fresnel = pow(clamp(r, 0.0, 1.0), 3.6);
     float3 rimColor = mix(float3(0.60, 0.78, 1.0), float3(0.84, 0.68, 1.0), 0.5 + 0.5 * dir.x);
-    inCol += rimColor * fresnel * 0.55;
+    inCol += rimColor * fresnel * 0.22;
 
     float specDist = length((jellyOffset / u.lensR) - float2(-0.46, -0.48));
     float specArc = smoothstep(0.38, 0.02, specDist) * smoothstep(0.35, 0.85, r);
-    inCol += float3(0.94, 0.97, 1.0) * specArc * 0.46;
+    inCol += float3(0.94, 0.97, 1.0) * specArc * 0.20;
 
     float rimLine = smoothstep(0.945, 0.985, r) * smoothstep(1.0, 0.985, r);
-    inCol += float3(0.86, 0.93, 1.0) * rimLine * 0.68;
+    inCol += float3(0.86, 0.93, 1.0) * rimLine * 0.28;
 
     return float4(clamp(mix(outCol, inCol, smoothstep(1.0, 0.97, r)), 0.0, 1.0), 1.0);
 }

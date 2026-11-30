@@ -1,4 +1,4 @@
-﻿import CoreGraphics
+import CoreGraphics
 import Foundation
 
 public final class PixelSceneRenderer {
@@ -203,7 +203,13 @@ public final class PixelSceneRenderer {
             let sx = 75 + Int(round(sin(timeSec * 3.2 + Double(s)) * 2.0))
             let sy = Int(round(60 - ph * 3.4))
             pxDual(sx, sy, RGB(r: 112, g: 114, b: 120), cNeonGold)
-            if ph > 0.8 && ph < 2.6 { emitIn(sx, sy, cNeonGold, 0.95) }
+            if ph > 0.8 && ph < 2.6 {
+                emitIn(sx, sy, cNeonGold, 0.95)
+                if s == 0 {
+                    emitIn(sx - 1, sy, cNeonPink, 0.65)
+                    emitIn(sx + 1, sy, cNeonCyan, 0.65)
+                }
+            }
         }
 
         let doorProgress: Double = (currentAct == 0) ? max(0, min(1, (logicX - 40.5) / 4.2)) : (logicX > 170 ? 0 : 1)
@@ -476,33 +482,38 @@ public final class PixelSceneRenderer {
         }
 
         let ix = Int(round(logicX * 2.0))
+        let badgeX = ix - 4
+        var badgeY = Self.groundY - 34
 
         if isBedSleep {
+            let breathe = Int(round(sin(timeSec * 1.9) * 0.6))
             let sx = ix - 11
-            let sy = Self.groundY - 17
+            let sy = Self.groundY - 17 + breathe
             rectDual(sx, sy + 4, 8, 5, RGB(r: 130, g: 134, b: 142), RGB(r: 202, g: 218, b: 255), fg: true)
             rectDual(sx + 2, sy + 1, 6, 4, cHairOut, cHairBase, fg: true)
             rectDual(sx + 5, sy + 3, 5, 4, cSkinOut, cSkinBase, fg: true)
             rectDual(sx + 6, sy + 5, 2, 1, RGB(r: 66, g: 68, b: 74), cEyeDark, fg: true)
             rectDual(sx + 8, sy + 2, 14, 7, RGB(r: 104, g: 108, b: 118), RGB(r: 94, g: 142, b: 232), fg: true)
-            return
-        }
-
-        if isOfficeDesk {
+            badgeY = Self.groundY - 26
+        } else if isOfficeDesk {
             let of = Self.outfits[2]
             let cx = ix - 6
+            pxDual(cx + 1, Self.groundY - 1, RGB(r: 54, g: 56, b: 62), RGB(r: 86, g: 98, b: 138), fg: true)
+            pxDual(cx + 5, Self.groundY - 1, RGB(r: 54, g: 56, b: 62), RGB(r: 86, g: 98, b: 138), fg: true)
             rectDual(cx + 4, Self.groundY - 7, 2, 5, RGB(r: 58, g: 60, b: 68), RGB(r: 78, g: 92, b: 136), fg: true)
             rectDual(cx + 1, Self.groundY - 9, 9, 2, RGB(r: 74, g: 78, b: 86), RGB(r: 96, g: 124, b: 192), fg: true)
             if isNoonNap {
                 rectDual(cx - 3, Self.groundY - 21, 3, 12, RGB(r: 64, g: 68, b: 76), RGB(r: 84, g: 110, b: 178), fg: true)
-                let by = Self.groundY - 26
+                let br = sin(timeSec * 1.8) > 0.45 ? 1 : 0
+                let by = Self.groundY - 26 + br
                 drawMaleHead(cx - 1, by, timeSec, closedEyes: true, headTiltX: -1)
                 rectDual(cx + 1, by + 9, 7, 8, RGB(r: 186, g: 188, b: 194), of.top, fg: true)
                 rectDual(cx + 4, by + 9, 2, 5, RGB(r: 90, g: 94, b: 102), of.accent, fg: true)
                 rectDual(cx + 3, Self.groundY - 10, 8, 3, toGray(of.pants), of.pants, fg: true)
                 rectDual(cx + 9, Self.groundY - 7, 3, 5, toGray(of.pants), of.pants, fg: true)
-                drawPixelZ(cx + 9, by - 4, cNeonCyan)
-                drawPixelZ(cx + 13, by - 9, cVioletStar)
+                let z1 = Int(timeSec * 2.2) % 6
+                drawPixelZ(cx + 9, by - 4 - z1, cNeonCyan)
+                badgeY = by - 9
             } else {
                 rectDual(cx, Self.groundY - 21, 2, 12, RGB(r: 64, g: 68, b: 76), RGB(r: 84, g: 110, b: 178), fg: true)
                 let by = Self.groundY - 27
@@ -514,14 +525,13 @@ public final class PixelSceneRenderer {
                 pxDual(cx + 11, by + 12 + tL, cSkinOut, cSkinBase, fg: true)
                 rectDual(cx + 3, Self.groundY - 10, 8, 3, toGray(of.pants), of.pants, fg: true)
                 rectDual(cx + 9, Self.groundY - 7, 3, 5, toGray(of.pants), of.pants, fg: true)
+                badgeY = by - 9
             }
-            return
-        }
-
-        if isGaming {
+        } else if isGaming {
             let of = Self.outfits[0]
+            let bob = sin(timeSec * 5.8) > 0.65 ? -1 : 0
             let gx = ix - 6
-            let gy = Self.groundY - 25
+            let gy = Self.groundY - 25 + bob
             drawMaleHead(gx + 1, gy, timeSec)
             rectDual(gx + 2, gy + 9, 7, 8, toGray(of.top), of.top, fg: true)
             rectDual(gx + 3, Self.groundY - 9, 8, 3, toGray(of.pants), of.pants, fg: true)
@@ -530,69 +540,140 @@ public final class PixelSceneRenderer {
             rectDual(gx + 11, gy + 11 + mash, 4, 3, RGB(r: 80, g: 84, b: 94), RGB(r: 52, g: 58, b: 96), fg: true)
             emitIn(gx + 12, gy + 12 + mash, cNeonPink, 0.9)
             emitIn(gx + 14, gy + 12 + mash, cNeonCyan, 0.9)
-            return
-        }
-
-        let walkSin = sin(walkPhase)
-        let stride = isDissolving ? walkSin : (isMoving ? walkSin : 0)
-        let legSep = Int(round(stride * 3.2))
-        let bx = ix - 5
-        let by = Self.groundY - 24
-        let showHP = act == 1 || (isDissolving && (actA == 1 || actB == 1) && (actB == 1 ? mixT > 0.45 : mixT < 0.55))
-
-        drawMaleHead(bx, by, timeSec, headphones: showHP)
-
-        for dy in 0..<7 {
-            for dx in 2...8 {
-                let of = pickOutfit(bx + dx, by + 9 + dy)
-                var col = of.top
-                if dy <= 1 && (dx == 4 || dx == 5) { col = of.accent }
-                else if of.hasTie && dx == 5 && dy >= 2 && dy <= 5 { col = of.accent }
-                pxDual(bx + dx, by + 9 + dy, toGray(col), col, fg: true)
-            }
-        }
-
-        let lx = bx + 3 - legSep
-        let rx = bx + 6 + legSep
-        let ofL = pickOutfit(lx, by + 17)
-        let ofR = pickOutfit(rx, by + 17)
-        rectDual(bx + 3, by + 16, 5, 2, toGray(ofL.pants), ofL.pants, fg: true)
-        rectDual(lx, by + 18, 2, 4, toGray(ofL.pants, 0.9), shade(ofL.pants, 0.88), fg: true)
-        rectDual(lx, by + 22, 3, 2, toGray(ofL.shoes), shade(ofL.shoes, 0.88), fg: true)
-        rectDual(rx, by + 18, 2, 4, toGray(ofR.pants), ofR.pants, fg: true)
-        rectDual(rx, by + 22, 3, 2, toGray(ofR.shoes), ofR.shoes, fg: true)
-
-        let ofF = pickOutfit(bx + 7, by + 11)
-        if isWashUp {
-            let bm = Int(round(sin(timeSec * 14) * 1.2))
-            rectDual(bx + 7, by + 10, 2, 3, toGray(ofF.top), ofF.top, fg: true)
-            rectDual(bx + 8, by + 7 + bm, 2, 3, cSkinOut, cSkinBase, fg: true)
-            rectDual(bx + 7, by + 6 + bm, 4, 1, RGB(r: 160, g: 164, b: 172), cNeonCyan, fg: true)
-        } else if isDoorOpen {
-            rectDual(bx + 7, by + 10, 5, 2, toGray(ofF.top), ofF.top, fg: true)
-            rectDual(bx + 12, by + 10, 2, 2, cSkinOut, cSkinBase, fg: true)
+            badgeY = gy - 9
         } else {
-            let armOff = Int(round(stride * 2.2))
-            rectDual(bx + 7 + max(0, armOff), by + 10, 2, 6, toGray(ofF.top), ofF.top, fg: true)
-            pxDual(bx + 7 + max(0, armOff), by + 16, cSkinOut, cSkinBase, fg: true)
+            let walkSin = sin(walkPhase)
+            let stride = isDissolving ? walkSin : (isMoving ? walkSin : 0)
+            let legSep = Int(round(stride * 3.2))
+            let bob = isMoving ? (abs(cos(walkPhase)) > 0.65 ? -1 : 0) : (sin(timeSec * 2.2) > 0.5 ? 1 : 0)
+            let bx = ix - 5
+            let by = Self.groundY - 24 + bob
+            let showHP = act == 1 || (isDissolving && (actA == 1 || actB == 1) && (actB == 1 ? mixT > 0.45 : mixT < 0.55))
+
+            drawMaleHead(bx, by, timeSec, headphones: showHP)
+
+            for dy in 0..<7 {
+                for dx in 2...8 {
+                    let of = pickOutfit(bx + dx, by + 9 + dy)
+                    var col = of.top
+                    if dy <= 1 && (dx == 4 || dx == 5) { col = of.accent }
+                    else if of.hasTie && dx == 5 && dy >= 2 && dy <= 5 { col = of.accent }
+                    pxDual(bx + dx, by + 9 + dy, toGray(col), col, fg: true)
+                }
+            }
+
+            let lx = bx + 3 - legSep
+            let rx = bx + 6 + legSep
+            let ofL = pickOutfit(lx, by + 17)
+            let ofR = pickOutfit(rx, by + 17)
+            rectDual(bx + 3, by + 16, 5, 2, toGray(ofL.pants), ofL.pants, fg: true)
+            rectDual(lx, by + 18, 2, 4, toGray(ofL.pants, 0.9), shade(ofL.pants, 0.88), fg: true)
+            rectDual(lx, by + 22, 3, 2, toGray(ofL.shoes), shade(ofL.shoes, 0.88), fg: true)
+            rectDual(rx, by + 18, 2, 4, toGray(ofR.pants), ofR.pants, fg: true)
+            rectDual(rx, by + 22, 3, 2, toGray(ofR.shoes), ofR.shoes, fg: true)
+
+            let ofF = pickOutfit(bx + 7, by + 11)
+            if isWashUp {
+                let bm = Int(round(sin(timeSec * 14) * 1.2))
+                rectDual(bx + 7, by + 10, 2, 3, toGray(ofF.top), ofF.top, fg: true)
+                rectDual(bx + 8, by + 7 + bm, 2, 3, cSkinOut, cSkinBase, fg: true)
+                rectDual(bx + 7, by + 6 + bm, 4, 1, RGB(r: 160, g: 164, b: 172), cNeonCyan, fg: true)
+                let bub = Int(timeSec * 4) % 3
+                pxDual(bx + 8, by + 7 - bub, RGB(r: 210, g: 220, b: 235), cWhite, fg: true)
+                emitIn(bx + 8, by + 7 - bub, cNeonCyan, 0.7)
+            } else if isDoorOpen {
+                rectDual(bx + 7, by + 10, 5, 2, toGray(ofF.top), ofF.top, fg: true)
+                rectDual(bx + 12, by + 10, 2, 2, cSkinOut, cSkinBase, fg: true)
+            } else {
+                let armOff = Int(round(stride * 2.2))
+                rectDual(bx + 7 + max(0, armOff), by + 10, 2, 6, toGray(ofF.top), ofF.top, fg: true)
+                pxDual(bx + 7 + max(0, armOff), by + 16, cSkinOut, cSkinBase, fg: true)
+            }
+            badgeY = by - 9
+        }
+
+        // 头顶镜内专属彩蛋 (简洁精致)
+        if !isDissolving && badgeY > 4 {
+            if act == 0 {
+                if isWashUp {
+                    let sp = Int(timeSec * 4) % 2
+                    pxDual(badgeX + 2, badgeY + 1 - sp, RGB(r: 190, g: 210, b: 230), cNeonCyan, fg: true)
+                    pxDual(badgeX + 6, badgeY + 2 + sp, RGB(r: 190, g: 210, b: 230), cWhite, fg: true)
+                    emitIn(badgeX + 2, badgeY + 1 - sp, cNeonCyan, 0.9)
+                } else if sin(timeSec * 6.5) > -0.15 {
+                    fillRect(&inAlbedo, badgeX, badgeY, 9, 5, RGB(r: 56, g: 20, b: 34), 255)
+                    fillRect(&inAlbedo, badgeX + 9, badgeY + 1, 1, 3, RGB(r: 220, g: 120, b: 140), 255)
+                    fillRect(&inAlbedo, badgeX + 1, badgeY + 1, 2, 3, cRedAlert, 255)
+                    emitInRect(badgeX + 1, badgeY + 1, 2, 3, cRedAlert, 1.0)
+                }
+            } else if act == 1 {
+                let n1 = Int(timeSec * 3.8) % 6
+                fillRect(&inAlbedo, badgeX + 7, badgeY + 3 - n1, 2, 2, cNeonCyan, 255)
+                fillRect(&inAlbedo, badgeX + 8, badgeY - n1, 1, 3, cNeonCyan, 255)
+                emitInRect(badgeX + 7, badgeY + 3 - n1, 2, 2, cNeonCyan, 0.95)
+            } else if act == 2 {
+                if isNoonNap {
+                    fillRect(&inAlbedo, badgeX, badgeY, 9, 5, RGB(r: 24, g: 58, b: 44), 255)
+                    fillRect(&inAlbedo, badgeX + 9, badgeY + 1, 1, 3, RGB(r: 140, g: 255, b: 190), 255)
+                    let bars = (Int(timeSec * 2.4) % 3) + 1
+                    fillRect(&inAlbedo, badgeX + 1, badgeY + 1, bars * 2 + 1, 3, cGreenFull, 255)
+                    emitInRect(badgeX + 1, badgeY + 1, bars * 2 + 1, 3, cGreenFull, 0.9)
+                } else if mins >= 1020 {
+                    fillRect(&inAlbedo, badgeX, badgeY, 9, 5, RGB(r: 68, g: 20, b: 34), 255)
+                    fillRect(&inAlbedo, badgeX + 9, badgeY + 1, 1, 3, RGB(r: 255, g: 110, b: 120), 255)
+                    if sin(timeSec * 8.0) > -0.1 {
+                        fillRect(&inAlbedo, badgeX + 1, badgeY + 1, 3, 3, cRedAlert, 255)
+                        emitInRect(badgeX + 1, badgeY + 1, 3, 3, cRedAlert, 1.0)
+                    }
+                } else {
+                    fillRect(&inAlbedo, badgeX, badgeY, 9, 5, RGB(r: 32, g: 46, b: 72), 255)
+                    fillRect(&inAlbedo, badgeX + 9, badgeY + 1, 1, 3, RGB(r: 160, g: 190, b: 230), 255)
+                    fillRect(&inAlbedo, badgeX + 1, badgeY + 1, 5, 3, cNeonGold, 255)
+                    emitInRect(badgeX + 1, badgeY + 1, 5, 3, cNeonGold, 0.8)
+                }
+            } else if act == 3 {
+                let hx = badgeX + 1
+                let hy = badgeY - 1
+                setPx(&inAlbedo, hx + 3, hy, RGB(r: 255, g: 140, b: 110), 255)
+                fillRect(&inAlbedo, hx + 2, hy + 1, 3, 1, RGB(r: 255, g: 152, b: 120), 255)
+                fillRect(&inAlbedo, hx + 1, hy + 2, 5, 1, RGB(r: 255, g: 168, b: 130), 255)
+                fillRect(&inAlbedo, hx + 1, hy + 3, 5, 3, RGB(r: 255, g: 230, b: 184), 255)
+                fillRect(&inAlbedo, hx + 3, hy + 4, 2, 2, cNeonGold, 255)
+                emitInRect(hx + 3, hy + 4, 2, 2, cNeonGold, 1.0)
+            } else if act == 4 {
+                if isGaming {
+                    let sp = Int(timeSec * 5) % 2
+                    fillRect(&inAlbedo, badgeX + 1, badgeY + 2 - sp, 2, 2, cNeonPink, 255)
+                    fillRect(&inAlbedo, badgeX + 5, badgeY + 1 + sp, 2, 2, cNeonCyan, 255)
+                    emitInRect(badgeX + 1, badgeY + 2 - sp, 2, 2, cNeonPink, 0.95)
+                    emitInRect(badgeX + 5, badgeY + 1 + sp, 2, 2, cNeonCyan, 0.95)
+                } else {
+                    fillRect(&inAlbedo, badgeX, badgeY, 9, 5, RGB(r: 24, g: 62, b: 46), 255)
+                    fillRect(&inAlbedo, badgeX + 9, badgeY + 1, 1, 3, RGB(r: 140, g: 255, b: 185), 255)
+                    fillRect(&inAlbedo, badgeX + 1, badgeY + 1, 7, 3, cGreenFull, 255)
+                    emitInRect(badgeX + 1, badgeY + 1, 7, 3, cGreenFull, 0.95)
+                }
+            }
         }
     }
 
+    // 320x64 全景展开切片：完整呈现人物全身、家具与地面，并减弱边缘玻璃光晕
     public func makeExpandedIslandCGImage(logicX: Double, timeSec: Double) -> CGImage? {
         render(logicX: logicX, timeSec: timeSec, isMoving: false, walkPhase: 0)
-        let outW = 164
-        let outH = 66
+        let outW = 320
+        let outH = 64
         var rgba = [UInt8](repeating: 0, count: outW * outH * 4)
 
         let centerPxX = logicX * 2.0
-        let centerPxY = 50.0
-        let lensRadiusPx = 31.0
+        let centerPxY = 53.0
+        let lensRadiusPx = 30.0
 
         for py in 0..<outH {
-            let worldY = Double(py) * (Double(Self.PH) / Double(outH))
+            // 完整映射 y = 4..96 (不裁剪脚底和头顶)
+            let worldY = 4.0 + (Double(py) / Double(outH)) * 92.0
             for px in 0..<outW {
                 let relX = Double(px) - Double(outW) * 0.5
-                let worldX = centerPxX + relX * 1.45
+                let worldX = centerPxX + relX * 0.95
                 let dy = worldY - centerPxY
                 let dx = worldX - centerPxX
                 let dist = hypot(dx, dy)
@@ -600,7 +681,7 @@ public final class PixelSceneRenderer {
 
                 let dstIdx = (py * outW + px) * 4
                 if r <= 1.0 {
-                    let mag = 1.16
+                    let mag = 1.15
                     let sx = centerPxX + dx / mag
                     let sy = centerPxY + dy / mag
                     var ix = Int(sx.rounded()) % Self.PW
@@ -611,9 +692,10 @@ public final class PixelSceneRenderer {
                     var cr = Double(inAlbedo[srcIdx]) + Double(inEmit[srcIdx]) * 0.85
                     var cg = Double(inAlbedo[srcIdx + 1]) + Double(inEmit[srcIdx + 1]) * 0.85
                     var cb = Double(inAlbedo[srcIdx + 2]) + Double(inEmit[srcIdx + 2]) * 0.85
-                    if r > 0.74 {
-                        let rim = pow((r - 0.74) / 0.26, 2.0)
-                        cr += rim * 120; cg += rim * 145; cb += rim * 220
+                    // 极克制的薄晶玻璃边缘，不糊也不刺眼
+                    if r > 0.84 {
+                        let rim = pow((r - 0.84) / 0.16, 2.2)
+                        cr += rim * 36; cg += rim * 46; cb += rim * 76
                     }
                     rgba[dstIdx]     = UInt8(min(255, max(0, Int(cr))))
                     rgba[dstIdx + 1] = UInt8(min(255, max(0, Int(cg))))

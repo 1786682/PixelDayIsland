@@ -32,51 +32,53 @@ struct DayIslandLiveActivity: Widget {
 
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(sceneTitle)
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                        Text("穿搭: \(outfit) · X=\(Int(state.logicX))")
-                            .font(.system(size: 10.5, weight: .medium, design: .monospaced))
-                            .foregroundStyle(Color(red: 0.62, green: 0.76, blue: 1.0))
-                    }
+                    Text(outfit)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Color(red: 0.68, green: 0.82, blue: 1.0))
+                        .lineLimit(1)
                 }
 
                 DynamicIslandExpandedRegion(.trailing) {
-                    VStack(alignment: .trailing, spacing: 2) {
-                        if state.isLiveMode {
-                            Text(startOfDay, style: .timer)
-                                .monospacedDigit()
-                                .font(.system(size: 15, weight: .heavy))
-                                .foregroundStyle(.white)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.75)
-                        } else {
-                            Text(timeStr)
-                                .font(.system(size: 16, weight: .heavy, design: .monospaced))
-                                .foregroundStyle(.white)
-                        }
-                        Text(state.isLiveMode ? "实时运行中" : "手动预览")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(state.isLiveMode ? .green : .orange)
+                    if state.isLiveMode {
+                        Text(startOfDay, style: .timer)
+                            .monospacedDigit()
+                            .font(.system(size: 11.5, weight: .bold))
+                            .foregroundStyle(.green)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                    } else {
+                        Text(timeStr)
+                            .font(.system(size: 12, weight: .bold, design: .monospaced))
+                            .foregroundStyle(.white)
                     }
                 }
 
-                DynamicIslandExpandedRegion(.center) {
-                    VStack(spacing: 4) {
-                        if let cg = renderer.makeExpandedIslandCGImage(logicX: state.logicX, timeSec: 1.0) {
+                DynamicIslandExpandedRegion(.bottom) {
+                    VStack(spacing: 6) {
+                        HStack {
+                            Text(sceneTitle)
+                                .font(.system(size: 12.5, weight: .bold))
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
+                            Spacer()
+                            Text(state.isLiveMode ? "实时运行中" : "手动预览 · \(timeStr)")
+                                .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                                .foregroundStyle(state.isLiveMode ? .green : Color.orange)
+                        }
+
+                        if let cg = renderer.makeExpandedIslandCGImage(logicX: state.logicX, timeSec: Date().timeIntervalSinceReferenceDate) {
                             Image(decorative: cg, scale: 1.0)
                                 .interpolation(.none)
                                 .resizable()
-                                .aspectRatio(contentMode: .fill)
-                                .frame(height: 52)
+                                .aspectRatio(320.0 / 64.0, contentMode: .fit)
+                                .frame(maxWidth: .infinity)
                                 .clipShape(Capsule())
                                 .overlay(
                                     Capsule()
-                                        .strokeBorder(Color.white.opacity(0.22), lineWidth: 1)
+                                        .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8)
                                 )
                         }
+
                         if state.isLiveMode {
                             ProgressView(timerInterval: dayStart...dayEnd, countsDown: false) {
                                 EmptyView()
@@ -84,48 +86,46 @@ struct DayIslandLiveActivity: Widget {
                                 EmptyView()
                             }
                             .tint(Color(red: 0.4, green: 0.85, blue: 1.0))
-                            .scaleEffect(y: 0.6)
+                            .scaleEffect(y: 0.55)
                         }
-                    }
-                }
 
-                DynamicIslandExpandedRegion(.bottom) {
-                    HStack(spacing: 8) {
-                        Button(intent: ShiftSceneIntent(delta: -1)) {
-                            Label("上一幕", systemImage: "chevron.left")
+                        HStack(spacing: 8) {
+                            Button(intent: ShiftSceneIntent(delta: -1)) {
+                                Label("上一幕", systemImage: "chevron.left")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 6)
+                                    .background(Color.white.opacity(0.12), in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+
+                            Button(intent: SyncLiveTimeIntent()) {
+                                Label("同步时间", systemImage: "clock.arrow.circlepath")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 6)
+                                    .background(Color.blue.opacity(0.28), in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+
+                            Button(intent: ShiftSceneIntent(delta: 1)) {
+                                HStack(spacing: 3) {
+                                    Text("下一幕")
+                                    Image(systemName: "chevron.right")
+                                }
                                 .font(.system(size: 12, weight: .semibold))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 6)
                                 .background(Color.white.opacity(0.12), in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-
-                        Button(intent: SyncLiveTimeIntent()) {
-                            Label("同步时间", systemImage: "clock.arrow.circlepath")
-                                .font(.system(size: 12, weight: .semibold))
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 6)
-                                .background(Color.blue.opacity(0.28), in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-
-                        Button(intent: ShiftSceneIntent(delta: 1)) {
-                            HStack(spacing: 3) {
-                                Text("下一幕")
-                                Image(systemName: "chevron.right")
                             }
-                            .font(.system(size: 12, weight: .semibold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 6)
-                            .background(Color.white.opacity(0.12), in: Capsule())
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
+                        .foregroundStyle(.white)
                     }
-                    .foregroundStyle(.white)
                     .padding(.top, 2)
                 }
             } compactLeading: {
-                if let cg = renderer.makeCompactAvatarCGImage(logicX: state.logicX, timeSec: 1.0) {
+                if let cg = renderer.makeCompactAvatarCGImage(logicX: state.logicX, timeSec: Date().timeIntervalSinceReferenceDate) {
                     Image(decorative: cg, scale: 1.0)
                         .interpolation(.none)
                         .resizable()
@@ -146,7 +146,7 @@ struct DayIslandLiveActivity: Widget {
                         .foregroundStyle(Color(red: 0.72, green: 0.85, blue: 1.0))
                 }
             } minimal: {
-                if let cg = renderer.makeCompactAvatarCGImage(logicX: state.logicX, timeSec: 1.0) {
+                if let cg = renderer.makeCompactAvatarCGImage(logicX: state.logicX, timeSec: Date().timeIntervalSinceReferenceDate) {
                     Image(decorative: cg, scale: 1.0)
                         .interpolation(.none)
                         .resizable()
@@ -188,12 +188,12 @@ private struct LockScreenBannerView: View {
                 }
             }
 
-            if let cg = renderer.makeExpandedIslandCGImage(logicX: state.logicX, timeSec: 1.0) {
+            if let cg = renderer.makeExpandedIslandCGImage(logicX: state.logicX, timeSec: Date().timeIntervalSinceReferenceDate) {
                 Image(decorative: cg, scale: 1.0)
                     .interpolation(.none)
                     .resizable()
-                    .aspectRatio(contentMode: .fill)
-                    .frame(height: 58)
+                    .aspectRatio(320.0 / 64.0, contentMode: .fit)
+                    .frame(maxWidth: .infinity)
                     .clipShape(Capsule())
             }
 

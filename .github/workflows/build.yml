@@ -12,6 +12,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Generate Animated Pixel Fonts (sbix)
+        run: |
+          python3 -m venv .venv
+          source .venv/bin/activate
+          pip install --quiet fonttools pillow
+          swiftc Shared/DaySchedule.swift Shared/PixelSceneRenderer.swift Scripts/ExportFrames.swift -o export_frames
+          ./export_frames
+          python3 Scripts/BuildSbixFonts.py
+
       - name: Install XcodeGen
         run: brew install xcodegen
 

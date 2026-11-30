@@ -49,6 +49,8 @@ targets:
     sources:
       - path: Widget
       - path: Shared
+      - path: Fonts
+        buildPhase: resources
     info:
       path: Widget/Info.plist
       properties:
@@ -57,12 +59,21 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
-      properties:
-        CFBundleDisplayName: PixelDayIslandWidget
-        CFBundleShortVersionString: "$(MARKETING_VERSION)"
-        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
-        NSExtension:
-          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        UIAppFonts:
+          - stop0.ttf
+          - stop1.ttf
+          - stop2.ttf
+          - stop3.ttf
+          - stop4.ttf
+          - stop5.ttf
+          - stop6.ttf
+          - avatar0.ttf
+          - avatar1.ttf
+          - avatar2.ttf
+          - avatar3.ttf
+          - avatar4.ttf
+          - avatar5.ttf
+          - avatar6.ttf
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.pixelisland.dayapp.widget

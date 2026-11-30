@@ -1,10 +1,27 @@
 import ActivityKit
 import AppIntents
+import CoreText
 import SwiftUI
 import WidgetKit
 
+private enum PixelFontLoader {
+    static let registered: Bool = {
+        for i in 0..<7 {
+            for prefix in ["stop", "avatar"] {
+                if let url = Bundle.main.url(forResource: "\(prefix)\(i)", withExtension: "ttf") {
+                    CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+                }
+            }
+        }
+        return true
+    }()
+}
+
 @main
 struct PixelDayIslandWidgetBundle: WidgetBundle {
+    init() {
+        _ = PixelFontLoader.registered
+    }
     var body: some Widget {
         DayIslandLiveActivity()
     }
@@ -37,34 +54,40 @@ struct DayIslandLiveActivity: Widget {
                 .activityBackgroundTint(Color(red: 0.05, green: 0.07, blue: 0.12))
                 .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
+            let _ = PixelFontLoader.registered
             let state = context.state
             let mins = DaySchedule.minutes(at: state.logicX)
             let status = compactStatusInfo(logicX: state.logicX, mins: mins)
-            let animId = "\(Int(state.logicX.rounded()))_\(Int(state.updatedAt.timeIntervalSince1970))"
+            let stopIdx = DaySchedule.nearestStopIndex(at: state.logicX)
+            let animRange = state.updatedAt...state.updatedAt.addingTimeInterval(28_800)
 
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 8) {
-                        if let cg = renderer.makeExpandedIslandCGImage(logicX: state.logicX, timeSec: state.updatedAt.timeIntervalSinceReferenceDate) {
-                            Image(decorative: cg, scale: 1.0)
-                                .interpolation(.none)
-                                .resizable()
-                                .aspectRatio(352.0 / 100.0, contentMode: .fit)
+                        ZStack {
+                            // 底层兜底静态图
+                            if let cg = renderer.makeExpandedIslandCGImage(logicX: state.logicX, timeSec: state.updatedAt.timeIntervalSinceReferenceDate) {
+                                Image(decorative: cg, scale: 1.0)
+                                    .interpolation(.none)
+                                    .resizable()
+                                    .aspectRatio(352.0 / 100.0, contentMode: .fit)
+                                    .frame(maxWidth: .infinity)
+                            }
+
+                            // 顶层：系统级 timer 驱动 sbix 彩色像素字体，1fps 持续循环动画！
+                            Text(timerInterval: animRange, countsDown: false, showsHours: false)
+                                .font(.custom("PixelStop\(stopIdx)", size: 94))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.45)
+                                .environment(\.locale, Locale(identifier: "en_US_POSIX"))
                                 .frame(maxWidth: .infinity)
-                                .clipShape(Capsule())
-                                .overlay(
-                                    Capsule()
-                                        .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.9)
-                                )
-                                .id(animId)
-                                .transition(
-                                    .asymmetric(
-                                        insertion: .opacity.combined(with: .scale(scale: 0.94)),
-                                        removal: .opacity
-                                    )
-                                )
-                                .animation(.spring(duration: 1.4, bounce: 0.25), value: animId)
                         }
+                        .aspectRatio(352.0 / 100.0, contentMode: .fit)
+                        .clipShape(Capsule())
+                        .overlay(
+                            Capsule()
+                                .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.9)
+                        )
 
                         HStack(spacing: 8) {
                             Button(intent: ShiftSceneIntent(delta: -1)) {
@@ -102,32 +125,43 @@ struct DayIslandLiveActivity: Widget {
                     .padding(.top, 2)
                 }
             } compactLeading: {
-                if let cg = renderer.makeCompactAvatarCGImage(logicX: state.logicX, timeSec: state.updatedAt.timeIntervalSinceReferenceDate) {
-                    Image(decorative: cg, scale: 1.0)
-                        .interpolation(.none)
-                        .resizable()
+                ZStack {
+                    if let cg = renderer.makeCompactAvatarCGImage(logicX: state.logicX, timeSec: state.updatedAt.timeIntervalSinceReferenceDate) {
+                        Image(decorative: cg, scale: 1.0)
+                            .interpolation(.none)
+                            .resizable()
+                            .frame(width: 22, height: 22)
+                    }
+                    Text(timerInterval: animRange, countsDown: false, showsHours: false)
+                        .font(.custom("PixelAvatar\(stopIdx)", size: 22))
+                        .lineLimit(1)
+                        .environment(\.locale, Locale(identifier: "en_US_POSIX"))
                         .frame(width: 22, height: 22)
-                        .clipShape(Circle())
-                        .id(animId)
-                        .transition(.scale(scale: 0.75).combined(with: .opacity))
-                        .animation(.spring(duration: 1.0, bounce: 0.3), value: animId)
                 }
+                .frame(width: 22, height: 22)
+                .clipShape(Circle())
             } compactTrailing: {
                 Text(status.text)
                     .font(.system(size: 11.5, weight: .bold))
                     .foregroundStyle(status.color)
                     .lineLimit(1)
                     .fixedSize()
-                    .contentTransition(.interpolate)
-                    .animation(.easeInOut(duration: 0.9), value: status.text)
             } minimal: {
-                if let cg = renderer.makeCompactAvatarCGImage(logicX: state.logicX, timeSec: state.updatedAt.timeIntervalSinceReferenceDate) {
-                    Image(decorative: cg, scale: 1.0)
-                        .interpolation(.none)
-                        .resizable()
+                ZStack {
+                    if let cg = renderer.makeCompactAvatarCGImage(logicX: state.logicX, timeSec: state.updatedAt.timeIntervalSinceReferenceDate) {
+                        Image(decorative: cg, scale: 1.0)
+                            .interpolation(.none)
+                            .resizable()
+                            .frame(width: 22, height: 22)
+                    }
+                    Text(timerInterval: animRange, countsDown: false, showsHours: false)
+                        .font(.custom("PixelAvatar\(stopIdx)", size: 22))
+                        .lineLimit(1)
+                        .environment(\.locale, Locale(identifier: "en_US_POSIX"))
                         .frame(width: 22, height: 22)
-                        .clipShape(Circle())
                 }
+                .frame(width: 22, height: 22)
+                .clipShape(Circle())
             }
         }
     }
@@ -138,8 +172,11 @@ private struct LockScreenBannerView: View {
     let renderer: PixelSceneRenderer
 
     var body: some View {
+        let _ = PixelFontLoader.registered
         let mins = DaySchedule.minutes(at: state.logicX)
         let status = compactStatusInfo(logicX: state.logicX, mins: mins)
+        let stopIdx = DaySchedule.nearestStopIndex(at: state.logicX)
+        let animRange = state.updatedAt...state.updatedAt.addingTimeInterval(28_800)
 
         VStack(spacing: 8) {
             HStack {
@@ -152,14 +189,23 @@ private struct LockScreenBannerView: View {
                     .foregroundStyle(status.color)
             }
 
-            if let cg = renderer.makeExpandedIslandCGImage(logicX: state.logicX, timeSec: state.updatedAt.timeIntervalSinceReferenceDate) {
-                Image(decorative: cg, scale: 1.0)
-                    .interpolation(.none)
-                    .resizable()
-                    .aspectRatio(352.0 / 100.0, contentMode: .fit)
+            ZStack {
+                if let cg = renderer.makeExpandedIslandCGImage(logicX: state.logicX, timeSec: state.updatedAt.timeIntervalSinceReferenceDate) {
+                    Image(decorative: cg, scale: 1.0)
+                        .interpolation(.none)
+                        .resizable()
+                        .aspectRatio(352.0 / 100.0, contentMode: .fit)
+                        .frame(maxWidth: .infinity)
+                }
+                Text(timerInterval: animRange, countsDown: false, showsHours: false)
+                    .font(.custom("PixelStop\(stopIdx)", size: 94))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.45)
+                    .environment(\.locale, Locale(identifier: "en_US_POSIX"))
                     .frame(maxWidth: .infinity)
-                    .clipShape(Capsule())
             }
+            .aspectRatio(352.0 / 100.0, contentMode: .fit)
+            .clipShape(Capsule())
 
             HStack(spacing: 8) {
                 Button(intent: ShiftSceneIntent(delta: -1)) {

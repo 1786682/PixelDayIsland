@@ -2,13 +2,14 @@ import ActivityKit
 import SwiftUI
 
 struct ContentView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var state = IslandEngineState()
     @State private var dragStartX: Double = 23.0
     @State private var lastDragX: CGFloat = 0
-    @State private var statusMessage: String = "点击下方开启系统灵动岛，支持桌面长按直接点按切幕"
+    @State private var statusMessage: String = "点击下方开启系统灵动岛，实时模式下时间将在桌面每秒跳动"
     @State private var activeActivityId: String?
 
-    private let timer = Timer.publish(every: 15, on: .main, in: .common).autoconnect()
+    private let timer = Timer.publish(every: 10, on: .main, in: .common).autoconnect()
 
     var body: some View {
         let mins = DaySchedule.minutes(at: state.logicX)
@@ -135,14 +136,14 @@ struct ContentView: View {
                         }
 
                         Button {
-                            state.isLiveMode.toggle()
-                            if state.isLiveMode {
-                                state.autoPlay = false
-                                state.logicX = DaySchedule.logicX(for: Date())
-                            }
+                            state.isLiveMode = true
+                            state.autoPlay = false
+                            state.targetX = nil
+                            state.logicX = DaySchedule.logicX(for: Date())
                             Task { await pushToLiveActivity() }
+                            statusMessage = "已同步真实时间：桌面灵动岛时钟将每秒实时走动"
                         } label: {
-                            Label(state.isLiveMode ? "已随真实时间" : "同步真实时间", systemImage: "clock.fill")
+                            Label(state.isLiveMode ? "实时时间同步中" : "同步真实时间", systemImage: "clock.fill")
                                 .font(.system(size: 13.5, weight: .semibold))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 12)
@@ -176,10 +177,27 @@ struct ContentView: View {
             }
             .padding(16)
         }
+        .onAppear {
+            syncFromExistingActivity()
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active {
+                syncFromExistingActivity()
+            }
+        }
         .onReceive(timer) { _ in
             if state.isLiveMode {
                 Task { await pushToLiveActivity() }
             }
+        }
+    }
+
+    private func syncFromExistingActivity() {
+        if let act = Activity<DayIslandAttributes>.activities.first {
+            activeActivityId = act.id
+            let st = act.content.state
+            state.isLiveMode = st.isLiveMode
+            state.logicX = st.isLiveMode ? DaySchedule.logicX(for: Date()) : st.logicX
         }
     }
 
@@ -188,14 +206,16 @@ struct ContentView: View {
             statusMessage = "请先在 iPhone 设置中开启本 App 的「实时活动」权限"
             return
         }
+        let targetX = state.isLiveMode ? DaySchedule.logicX(for: Date()) : state.logicX
         let contentState = DayIslandAttributes.ContentState(
-            logicX: state.logicX,
-            isLiveMode: state.isLiveMode
+            logicX: targetX,
+            isLiveMode: state.isLiveMode,
+            updatedAt: Date()
         )
         if let existing = Activity<DayIslandAttributes>.activities.first {
             await existing.update(ActivityContent(state: contentState, staleDate: nil))
             activeActivityId = existing.id
-            statusMessage = "灵动岛已更新！返回桌面长按顶部药丸可直接点按切幕"
+            statusMessage = "灵动岛已更新！长按顶部药丸展开，或点同步时间看每秒跳动"
         } else {
             do {
                 let act = try Activity.request(
@@ -204,7 +224,7 @@ struct ContentView: View {
                     pushType: nil
                 )
                 activeActivityId = act.id
-                statusMessage = "灵动岛已开启！返回桌面即可看到顶部像素小人"
+                statusMessage = "灵动岛已开启！长按顶部可展开大视图"
             } catch {
                 statusMessage = "开启失败：\(error.localizedDescription)"
             }
@@ -212,10 +232,11 @@ struct ContentView: View {
     }
 
     private func pushToLiveActivity(explicitX: Double? = nil) async {
-        let targetX = explicitX ?? state.logicX
+        let targetX = explicitX ?? (state.isLiveMode ? DaySchedule.logicX(for: Date()) : state.logicX)
         let contentState = DayIslandAttributes.ContentState(
             logicX: targetX,
-            isLiveMode: state.isLiveMode
+            isLiveMode: state.isLiveMode,
+            updatedAt: Date()
         )
         for act in Activity<DayIslandAttributes>.activities {
             await act.update(ActivityContent(state: contentState, staleDate: nil))

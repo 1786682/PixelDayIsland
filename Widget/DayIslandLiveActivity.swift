@@ -26,6 +26,10 @@ struct DayIslandLiveActivity: Widget {
             let outfit = DaySchedule.outfitName(for: act)
             let sceneTitle = DaySchedule.sceneTitle(at: state.logicX, mins: mins)
 
+            let startOfDay = Calendar.current.startOfDay(for: state.updatedAt)
+            let dayStart = startOfDay.addingTimeInterval(7 * 3600)
+            let dayEnd = startOfDay.addingTimeInterval(23.5 * 3600)
+
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -41,27 +45,47 @@ struct DayIslandLiveActivity: Widget {
 
                 DynamicIslandExpandedRegion(.trailing) {
                     VStack(alignment: .trailing, spacing: 2) {
-                        Text(timeStr)
-                            .font(.system(size: 16, weight: .heavy, design: .monospaced))
-                            .foregroundStyle(.white)
-                        Text(state.isLiveMode ? "自动随时间" : "手动预览")
+                        if state.isLiveMode {
+                            Text(startOfDay, style: .timer)
+                                .monospacedDigit()
+                                .font(.system(size: 15, weight: .heavy))
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
+                        } else {
+                            Text(timeStr)
+                                .font(.system(size: 16, weight: .heavy, design: .monospaced))
+                                .foregroundStyle(.white)
+                        }
+                        Text(state.isLiveMode ? "实时运行中" : "手动预览")
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(state.isLiveMode ? .green : .orange)
                     }
                 }
 
                 DynamicIslandExpandedRegion(.center) {
-                    if let cg = renderer.makeExpandedIslandCGImage(logicX: state.logicX, timeSec: 1.0) {
-                        Image(decorative: cg, scale: 1.0)
-                            .interpolation(.none)
-                            .resizable()
-                            .aspectRatio(contentMode: .fill)
-                            .frame(height: 58)
-                            .clipShape(Capsule())
-                            .overlay(
-                                Capsule()
-                                    .strokeBorder(Color.white.opacity(0.22), lineWidth: 1)
-                            )
+                    VStack(spacing: 4) {
+                        if let cg = renderer.makeExpandedIslandCGImage(logicX: state.logicX, timeSec: 1.0) {
+                            Image(decorative: cg, scale: 1.0)
+                                .interpolation(.none)
+                                .resizable()
+                                .aspectRatio(contentMode: .fill)
+                                .frame(height: 52)
+                                .clipShape(Capsule())
+                                .overlay(
+                                    Capsule()
+                                        .strokeBorder(Color.white.opacity(0.22), lineWidth: 1)
+                                )
+                        }
+                        if state.isLiveMode {
+                            ProgressView(timerInterval: dayStart...dayEnd, countsDown: false) {
+                                EmptyView()
+                            } currentValueLabel: {
+                                EmptyView()
+                            }
+                            .tint(Color(red: 0.4, green: 0.85, blue: 1.0))
+                            .scaleEffect(y: 0.6)
+                        }
                     }
                 }
 
@@ -109,9 +133,18 @@ struct DayIslandLiveActivity: Widget {
                         .clipShape(Circle())
                 }
             } compactTrailing: {
-                Text(timeStr)
-                    .font(.system(size: 12.5, weight: .bold, design: .monospaced))
-                    .foregroundStyle(Color(red: 0.72, green: 0.85, blue: 1.0))
+                if state.isLiveMode {
+                    Text(startOfDay, style: .timer)
+                        .monospacedDigit()
+                        .font(.system(size: 11.5, weight: .bold))
+                        .foregroundStyle(Color(red: 0.72, green: 0.85, blue: 1.0))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                } else {
+                    Text(timeStr)
+                        .font(.system(size: 12.5, weight: .bold, design: .monospaced))
+                        .foregroundStyle(Color(red: 0.72, green: 0.85, blue: 1.0))
+                }
             } minimal: {
                 if let cg = renderer.makeCompactAvatarCGImage(logicX: state.logicX, timeSec: 1.0) {
                     Image(decorative: cg, scale: 1.0)
@@ -133,6 +166,9 @@ private struct LockScreenBannerView: View {
         let mins = DaySchedule.minutes(at: state.logicX)
         let timeStr = DaySchedule.formatMinutes(mins)
         let title = DaySchedule.sceneTitle(at: state.logicX, mins: mins)
+        let startOfDay = Calendar.current.startOfDay(for: state.updatedAt)
+        let dayStart = startOfDay.addingTimeInterval(7 * 3600)
+        let dayEnd = startOfDay.addingTimeInterval(23.5 * 3600)
 
         VStack(spacing: 8) {
             HStack {
@@ -140,9 +176,16 @@ private struct LockScreenBannerView: View {
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(.white)
                 Spacer()
-                Text(timeStr)
-                    .font(.system(size: 15, weight: .heavy, design: .monospaced))
-                    .foregroundStyle(Color(red: 0.7, green: 0.85, blue: 1.0))
+                if state.isLiveMode {
+                    Text(startOfDay, style: .timer)
+                        .monospacedDigit()
+                        .font(.system(size: 14.5, weight: .heavy))
+                        .foregroundStyle(Color(red: 0.7, green: 0.85, blue: 1.0))
+                } else {
+                    Text(timeStr)
+                        .font(.system(size: 15, weight: .heavy, design: .monospaced))
+                        .foregroundStyle(Color(red: 0.7, green: 0.85, blue: 1.0))
+                }
             }
 
             if let cg = renderer.makeExpandedIslandCGImage(logicX: state.logicX, timeSec: 1.0) {
@@ -150,8 +193,17 @@ private struct LockScreenBannerView: View {
                     .interpolation(.none)
                     .resizable()
                     .aspectRatio(contentMode: .fill)
-                    .frame(height: 60)
+                    .frame(height: 58)
                     .clipShape(Capsule())
+            }
+
+            if state.isLiveMode {
+                ProgressView(timerInterval: dayStart...dayEnd, countsDown: false) {
+                    EmptyView()
+                } currentValueLabel: {
+                    EmptyView()
+                }
+                .tint(Color.cyan)
             }
 
             HStack(spacing: 8) {
